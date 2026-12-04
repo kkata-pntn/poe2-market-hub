@@ -1,3 +1,48 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "mode": "WTS",
+      "league": "Forbidden Rites",
+      "kind": "bulk",
+      "item": "Heavy Belt",
+      "matched": false,
+      "rarity": "normal",
+      "ilvl": null,
+      "corrupted": false,
+      "qty": 30,
+      "price": 4,
+      "currency": "divine",
+      "basis": "unknown",
+      "unitPrice": 4,
+      "needsReview": true,
+      "postedAt": null,
+      "raw": "30x White Heavy Belt =4 div",
+      "id": "4be02208-3ced-49c2-a653-0ad13883d48f",
+      "importedAt": "2026-12-04T19:45:14.919Z",
+      "source": "Discord TFT (colado manualmente)",
+      "by": "desconhecido"
+    },
+    {
+      "mode": "WTS",
+      "league": "Forbidden Rites",
+      "kind": "bulk",
+      "item": "Utility Belt",
+      "matched": false,
+      "rarity": "normal",
+      "ilvl": null,
+      "corrupted": false,
+      "qty": 30,
+      "price": 10,
+      "currency": "divine",
+      "basis": "unknown",
+      "unitPrice": 10,
+      "needsReview": true,
+      "postedAt": null,
+      "raw": "30x White Utility Belt = 10 div",
+      "id": "1f3370e3-c695-44ea-ab2b-dffbb69bea59",
+      "importedAt": "2026-12-04T19:45:14.919Z",
+      "source": "Discord TFT (colado manualmente)",
+      "by": "desconhecido"
+    }
+  ]
 }
