@@ -58,3 +58,10 @@ test('título de serviço vale para as linhas seguintes e faixas de nível são 
   assert.equal(entries[1].item, 'BOSS CARRY/LEVELING — Levels 60-70');
   assert.ok(skipped.some(s => s.startsWith('https://')));
 });
+
+test('base branca vira raridade normal, não corrompida, com nome da base', () => {
+  const { entries } = parseTftText('WTS Softcore\n30x White Heavy Belt =4 div\nilvl 82 white utility belt x10 3 div each\n@Alguem WTB Heavy Belt', { knownNames: known });
+  assert.equal(entries.length, 2);
+  assert.deepEqual([entries[0].item, entries[0].rarity, entries[0].corrupted, entries[0].qty], ['Heavy Belt', 'normal', false, 30]);
+  assert.deepEqual([entries[1].item, entries[1].ilvl], ['Utility Belt', 82]);
+});

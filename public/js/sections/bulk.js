@@ -3,7 +3,7 @@
 // e cola aqui; o parser extrai item, quantidade e preço. Nenhum nome de usuário é salvo.
 import { api, esc, iconImg, state, fmtNum, fmtPrice, fmtDate, toDivine, getRates } from '../lib/util.js';
 import { parseTftText } from '../lib/tft-parser.js';
-import { linkForBulkEntry, searchUrl } from '../lib/trade.js';
+import { linkForBulkEntry, searchUrl, filtersLabel } from '../lib/trade.js';
 
 let tab = 'lista';
 let index = null;       // Map nome->linha do poe.ninja (liga atual)
@@ -96,7 +96,7 @@ async function drawList(el, entries) {
           <td class="num">${diff == null ? '—' : `<span class="${diff > 0 ? 'down' : 'up'}" title="${diff > 0 ? 'Mais caro que o poe.ninja' : 'Mais barato que o poe.ninja'}">${diff > 0 ? '+' : ''}${fmtNum(diff, 0)}%</span>`}</td>
           <td class="small">${esc(e.league || '—')}</td>
           <td class="small">${esc(e.postedAt || '—')}<div class="muted">import. ${fmtDate(e.importedAt)}${e.by ? ` · ${esc(e.by)}` : ''}</div></td>
-          <td>${e.kind === 'service' ? '' : `<a href="${esc(linkForBulkEntry(tradeLeague, e, idx))}" target="_blank" rel="noopener">Trade ↗</a>`}</td>
+          <td>${tradeCell(tradeLeague, e, idx)}</td>
           <td><button class="ghost small" data-del="${e.id}" title="Remover">✕</button></td>
         </tr>`;
       }).join('')}</tbody></table></div>
@@ -108,6 +108,12 @@ async function drawList(el, entries) {
     entries.splice(0, entries.length, ...fresh);
     drawList(el, entries);
   });
+}
+
+function tradeCell(league, e, idx) {
+  if (e.kind === 'service') return '';
+  const label = filtersLabel(e);
+  return `<a href="${esc(linkForBulkEntry(league, e, idx))}" target="_blank" rel="noopener">Trade ↗</a>${label ? `<div class="muted small" style="white-space:nowrap">${esc(label)}</div>` : ''}`;
 }
 
 const ratesCache = new Map();
@@ -199,7 +205,7 @@ function drawPreview(el) {
   }
   el.innerHTML = `
     <div class="table-wrap"><table>
-      <thead><tr><th><input type="checkbox" id="p-all" checked aria-label="Selecionar todos"></th><th>Tipo</th><th>Item / serviço</th><th class="num">Qtd.</th><th class="num">Preço</th><th>Base</th><th>Liga</th><th>Original</th></tr></thead>
+      <thead><tr><th><input type="checkbox" id="p-all" checked aria-label="Selecionar todos"></th><th>Tipo</th><th>Item / serviço</th><th class="num">Qtd.</th><th class="num">Preço</th><th>Base</th><th>Liga</th><th>Trade</th><th>Original</th></tr></thead>
       <tbody>${preview.entries.map((e, i) => `<tr>
         <td><input type="checkbox" data-i="${i}" checked></td>
         <td><select data-kind="${i}"><option value="bulk" ${e.kind === 'bulk' ? 'selected' : ''}>bulk</option><option value="service" ${e.kind === 'service' ? 'selected' : ''}>serviço</option></select></td>
@@ -208,6 +214,7 @@ function drawPreview(el) {
         <td class="num">${fmtNum(e.price)} ${esc(e.currency)}</td>
         <td><select data-basis="${i}"><option value="each" ${e.basis === 'each' ? 'selected' : ''}>por unidade</option><option value="total" ${e.basis === 'total' ? 'selected' : ''}>total</option><option value="unknown" ${e.basis === 'unknown' ? 'selected' : ''}>? (assumir unidade)</option></select></td>
         <td class="small">${esc(e.league || '—')}</td>
+        <td>${tradeCell(e.league || state.league, e, index)}</td>
         <td class="muted small mono">${esc(e.raw)}</td>
       </tr>`).join('')}</tbody></table></div>
     ${preview.skipped.length ? `<details style="margin-top:8px"><summary class="muted small">${preview.skipped.length} linhas ignoradas</summary><pre class="mono small muted">${esc(preview.skipped.join('\n'))}</pre></details>` : ''}

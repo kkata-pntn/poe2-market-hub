@@ -10,10 +10,17 @@ function enc(obj) {
 }
 
 /** Busca por item (únicos, bases, itens em geral). */
-export function searchUrl(league, { name, type, onlineOnly = true } = {}) {
+export function searchUrl(league, { name, type, rarity, corrupted, ilvl, onlineOnly = true } = {}) {
   const query = { status: { option: onlineOnly ? 'online' : 'any' }, stats: [{ type: 'and', filters: [] }] };
   if (name) query.name = name;
   if (type) query.type = type;
+  const filters = {};
+  if (rarity) filters.type_filters = { filters: { rarity: { option: rarity } } };
+  const misc = {};
+  if (corrupted === true || corrupted === false) misc.corrupted = { option: String(corrupted) };
+  if (ilvl) misc.ilvl = { min: ilvl };
+  if (Object.keys(misc).length) filters.misc_filters = { filters: misc };
+  if (Object.keys(filters).length) query.filters = filters;
   return `${BASE}/search/poe2/${encodeURIComponent(league)}?q=${enc({ query, sort: { price: 'asc' } })}`;
 }
 
@@ -33,5 +40,13 @@ export function linkForNinjaLine(league, line) {
 export function linkForBulkEntry(league, entry, ninjaIndex) {
   const hit = ninjaIndex?.get(entry.item.toLowerCase());
   if (hit) return linkForNinjaLine(league, hit);
-  return searchUrl(league, { type: entry.item });
+  // Bases: ex. "White Heavy Belt" -> Heavy Belt, raridade normal, não corrompido
+  return searchUrl(league, { type: entry.item, rarity: entry.rarity, corrupted: entry.corrupted, ilvl: entry.ilvl });
+}
+
+/** Descrição curta dos filtros do link (para mostrar ao lado). */
+export function filtersLabel(entry) {
+  const r = { normal: 'normal', magic: 'mágico', rare: 'raro' }[entry.rarity];
+  return [r, entry.corrupted === false ? 'não corrompido' : entry.corrupted === true ? 'corrompido' : null, entry.ilvl ? `ilvl ${entry.ilvl}+` : null]
+    .filter(Boolean).join(' · ');
 }

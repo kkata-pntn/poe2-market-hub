@@ -49,6 +49,32 @@ function singular(s) {
     .replace(/\bruns\b/gi, 'Run').replace(/\borbs\b/gi, 'Orb').replace(/\bcatalysts\b/gi, 'Catalyst');
 }
 
+// Atributos de bases: "White Heavy Belt", "ilvl 82", "uncorrupted"
+const RARITY_RE = [
+  [/\b(white|normal)\b/i, 'normal'],
+  [/\b(blue|magic)\b/i, 'magic'],
+  [/\b(yellow|rare)\b/i, 'rare'],
+];
+const ILVL_RE = /\b(?:ilvl|ilevel|item\s*level|il)\s*:?\s*(\d{1,3})\b|\bi(\d{2})\b/i;
+const UNCORRUPTED_RE = /\b(uncorrupted|non[-\s]?corrupted|not\s+corrupted|uncorr)\b/i;
+const CORRUPTED_RE = /\b(corrupted|corr)\b/i;
+
+function itemAttrs(text) {
+  let rarity = null;
+  for (const [re, r] of RARITY_RE) if (re.test(text)) { rarity = r; break; }
+  const il = text.match(ILVL_RE);
+  const ilvl = il ? Number(il[1] || il[2]) : null;
+  const corrupted = UNCORRUPTED_RE.test(text) ? false : CORRUPTED_RE.test(text) ? true : (rarity === 'normal' ? false : null);
+  return { rarity, ilvl, corrupted };
+}
+
+function stripAttrs(s) {
+  for (const [re] of RARITY_RE) s = s.replace(re, ' ');
+  return s.replace(ILVL_RE, ' ').replace(UNCORRUPTED_RE, ' ').replace(CORRUPTED_RE, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const titleCase = (s) => s.replace(/\b([a-z])([a-z']*)/gi, (_, a, b) => a.toUpperCase() + b.toLowerCase());
+
 const RANGE_DASH = '‑'; // hífen que não é removido na limpeza: "50-65" continua "50-65"
 
 function cleanName(line, priceMatch) {
@@ -56,11 +82,12 @@ function cleanName(line, priceMatch) {
     .replace(/(\d)\s*[-–—]\s*(\d)/g, `$1${RANGE_DASH}$2`)
     .replace(MODE_RE, ' ')
     .replace(/<[^>]+>/g, ' ')            // menções/emojis do Discord
+    .replace(/@\S+/g, ' ')                // @menções em texto
     .replace(/:[a-z0-9_]+:/gi, ' ')       // :emoji:
     .replace(/(?:^|\s)(\d{1,6})\s*x(?=\s|$)|(?:^|\s)x\s*(\d{1,6})(?=\s|$)/i, ' ')
     .replace(/^\s*\d{1,6}\s+/, ' ')
     .replace(/\b(each|ea|per|for|at|price|preço|pm|dm|me|ign|@)\b/gi, ' ')
-    .replace(/[|•*_~`>\-–—:,;!()[\]]+/g, ' ')
+    .replace(/[|•*_~`>\-–—:,;!=()[\]]+/g, ' ')
     .replace(/\s+/g, ' ').trim();
   for (const [re] of LEAGUES) s = s.replace(re, ' ').trim();
   return s.replace(/\s+/g, ' ').replaceAll(RANGE_DASH, '-').trim();
@@ -135,6 +162,9 @@ export function parseTftText(text, opts = {}) {
       if (ctxService && !name.toLowerCase().includes(ctxService.toLowerCase())) name = `${ctxService} — ${name}`;
       if (unit) name += ` (por ${unit})`;
     }
+    // Bases (ex.: "White Heavy Belt"): raridade/ilvl/corrupção viram filtros do link de trade.
+    const attrs = !isService && !known ? itemAttrs(name) : { rarity: null, ilvl: null, corrupted: null };
+    if (attrs.rarity || attrs.ilvl != null) name = titleCase(stripAttrs(name));
 
     // Em serviços, números são níveis/atos, não quantidade.
     const qm = isService ? null : line.replace(pm[0], ' ').match(QTY_RE);
@@ -153,6 +183,9 @@ export function parseTftText(text, opts = {}) {
       kind: isService ? 'service' : 'bulk',
       item: known || (isService ? name : singular(name)),
       matched: Boolean(known),
+      rarity: attrs.rarity,
+      ilvl: attrs.ilvl,
+      corrupted: attrs.corrupted,
       qty,
       price: amount,
       currency,
