@@ -3,5 +3,7 @@
   "port": 5173,
   "ninjaCacheMinutes": 30,
   "discordBotToken": "COLE-AQUI-O-TOKEN-DO-BOT (nunca envie para o Git nem mostre a ninguém)",
-  "discordChannelId": "ID-DO-CANAL-DO-SEU-SERVIDOR"
+  "discordChannelId": "ID-DO-CANAL-DO-SEU-SERVIDOR",
+  "anthropicApiKey": "OPCIONAL: chave da API da Anthropic para o botão Ler com Claude (nunca envie para o Git)",
+  "claudeModel": "claude-opus-5-5"
 }

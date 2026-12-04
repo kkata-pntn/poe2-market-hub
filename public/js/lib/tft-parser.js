@@ -100,7 +100,7 @@ function perUnit(line, priceMatch) {
   return m && !/^(each|ea|unit|item|piece)$/i.test(m[1]) ? m[1].toLowerCase() : null;
 }
 
-function matchKnown(text, knownNames) {
+export function matchKnown(text, knownNames) {
   if (!knownNames?.length) return null;
   const hay = ' ' + singular(text).toLowerCase() + ' ';
   let best = null;

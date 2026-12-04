@@ -4,9 +4,14 @@
   "private": true,
   "description": "Hub local de mercado do Path of Exile 2 (uso pessoal, não afiliado à Grinding Gear Games).",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
   }
 }

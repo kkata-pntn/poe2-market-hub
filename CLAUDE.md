@@ -1,6 +1,6 @@
 # Instruções para o Claude (vale para o Claude dos DOIS donos do projeto)
 
-Projeto: **PoE2 Market Hub** — app local (Node, sem dependências) com informações de mercado do Path of Exile 2.
+Projeto: **PoE2 Market Hub** — app local (Node; única dependência: `@anthropic-ai/sdk`, para o botão opcional "Ler com Claude") com informações de mercado do Path of Exile 2.
 Dois donos editam o mesmo repositório Git, cada um com o seu Claude. Responda em português.
 
 ## Antes de mexer
@@ -19,6 +19,7 @@ Dois donos editam o mesmo repositório Git, cada um com o seu Claude. Responda e
 - **Trade oficial (pathofexile.com/trade2)**: nunca chamar a API do trade por código (não é API pública documentada — Termos GGG seção 7i). Só gerar **links** que o usuário abre. Valores automáticos vêm do poe.ninja.
 - **API oficial da GGG**: só endpoints da documentação (https://www.pathofexile.com/developer/docs), com OAuth e User-Agent no formato `OAuth {clientId}/{versão} (contact: ...)`.
 - **poe.ninja**: só endpoints de **economia** (`/poe2/api/economy/...`), sempre pelo proxy `server/ninja.js` (cache ≥ 10 min, 1 requisição por vez). API de builds/perfis/personagens é PROIBIDA.
+- **Claude (API da Anthropic)**: só `server/claude.js` chama a API; manda apenas o TEXTO dos anúncios (sem nomes de usuário) e o resultado sempre passa por revisão humana antes de salvar. A chave (`anthropicApiKey`) fica só em `config.local.json` — nunca imprimir, logar, commitar ou enviar ao frontend. Nunca chamar a API em testes (custa dinheiro).
 - Nenhuma automação que interaja com o jogo, leia a tela/logs do jogo ou mande inputs.
 - Toda tela pública deve manter o aviso "não afiliado à Grinding Gear Games".
 - Ao adicionar uma fonte nova, registre em `data/sources.json` com o campo `tos`.
@@ -27,6 +28,7 @@ Dois donos editam o mesmo repositório Git, cada um com o seu Claude. Responda e
 - `server/index.js` — servidor HTTP (127.0.0.1:5173), rotas `/api/*` e arquivos estáticos.
 - `server/ninja.js` — proxy + cache do poe.ninja. `server/git.js` — histórico e auto-commit de dados.
 - `public/js/app.js` — roteador e menu. Seções em `public/js/sections/*.js` (cada uma exporta `render(el)`).
+- `server/claude.js` — leitura opcional dos anúncios com o Claude (saída JSON estruturada). Guia: `docs/claude.md`.
 - `public/js/lib/tft-parser.js` — parser dos anúncios colados. `public/js/lib/trade.js` — gerador de links do trade.
 - `data/sections.json` — seções "em breve" (placeholders). Para preencher uma: crie `public/js/sections/<id>.js`, registre em `ROUTES` no `app.js` e mude o status para `ativo`.
 - `data/sources.json` — catálogo de fontes. `data/tft/entries.json` — anúncios importados.

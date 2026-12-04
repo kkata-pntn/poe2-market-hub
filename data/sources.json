@@ -10,6 +10,10 @@
     { "id": "comunidade", "title": "Comunidade & mercado direto" }
   ],
   "sources": [
+    { "id": "anthropic-claude", "category": "ferramentas", "name": "Claude (API da Anthropic)", "url": "https://platform.claude.com",
+      "covers": ["leitura dos anúncios do TFT", "extração de item/preço/base"],
+      "access": "API oficial com chave própria (opcional, paga à parte)", "status": "integrado",
+      "tos": "Uso pessoal. Só o texto dos anúncios é enviado, sem nomes de usuário; não é usado para treinar modelos. Resultado sempre revisado antes de salvar." },
     { "id": "poe-ninja-economy", "category": "precos", "name": "poe.ninja — Economia PoE2", "url": "https://poe.ninja/poe2/economy",
       "covers": ["currency", "omens", "essências", "runas", "soul cores", "gemas uncut/lineage", "únicos", "tablets"],
       "access": "API pública de economia (com cache e User-Agent)", "status": "integrado",

@@ -141,7 +141,7 @@ async function setupBotCard(el) {
   if (st.error) { card.innerHTML = `<h3>Do servidor do grupo (bot)</h3><div class="note small">${esc(st.error)}</div>`; return; }
   card.innerHTML = `<h3>Do servidor do grupo (bot)</h3>
     <p class="small muted">Bot <b>${esc(st.bot)}</b> lendo <b>#${esc(st.channel)}</b>. Encaminhe anúncios do TFT para esse canal (botão direito → Encaminhar) e clique abaixo.</p>
-    <div class="toolbar" style="margin:0"><button class="primary" id="bot-fetch">Buscar mensagens novas</button><span class="muted small" id="bot-status"></span></div>`;
+    <div class="toolbar" style="margin:0"><button class="primary" id="bot-fetch">Buscar mensagens novas</button><button id="bot-claude" title="Lê as mensagens novas com o Claude (API paga à parte)">✦ Ler com Claude</button><span class="muted small" id="bot-status"></span></div>`;
   card.querySelector('#bot-fetch').onclick = async () => {
     const status = card.querySelector('#bot-status');
     status.textContent = 'Lendo o canal…';
@@ -162,6 +162,38 @@ async function setupBotCard(el) {
       drawPreview(el.querySelector('#i-preview'));
     } catch (e) { status.textContent = `Erro: ${e.message}`; }
   };
+  card.querySelector('#bot-claude').onclick = async () => {
+    const status = card.querySelector('#bot-status');
+    status.textContent = 'Lendo o canal…';
+    try {
+      const { messages } = await api('/api/discord/messages');
+      if (!messages.length) { status.textContent = 'Nenhuma mensagem nova no canal.'; return; }
+      await claudeRead(el, messages, status, { seenMessageIds: messages.map(m => m.id), source: 'Discord TFT (encaminhado ao servidor do grupo) · lido pelo Claude' });
+    } catch (e) { status.textContent = `Erro: ${e.message}`; }
+  };
+  setupClaudeButtons(el);
+}
+
+// ---- Leitura com o Claude (opcional) ----
+let claudeStatus = null;
+async function setupClaudeButtons(el) {
+  try { claudeStatus = claudeStatus?.configured ? claudeStatus : await api('/api/claude/status'); } catch (e) { claudeStatus = { configured: false, error: e.message }; }
+  el.querySelectorAll('#bot-claude, #i-claude').forEach(b => {
+    b.disabled = !claudeStatus.configured;
+    b.title = claudeStatus.configured ? `Lê com o Claude (${claudeStatus.model}) — cobrado na sua conta da API da Anthropic` : `Claude não configurado: ${claudeStatus.error || ''}. Veja docs/claude.md`;
+  });
+}
+
+async function claudeRead(el, messages, status, extra = {}) {
+  const league = el.querySelector('#i-league').value;
+  status.textContent = `${messages.length} mensagens · carregando nomes do poe.ninja…`;
+  const knownNames = await knownNamesFor(league, status);
+  status.textContent = `${messages.length} mensagens · o Claude está lendo (pode levar alguns segundos)…`;
+  const r = await api('/api/claude/parse', { method: 'POST', body: JSON.stringify({ messages, knownNames, defaultLeague: league }) });
+  preview = { entries: r.entries, skipped: [], ...extra };
+  const low = r.entries.filter(e => e.needsReview).length;
+  status.textContent = `Claude (${r.model}): ${r.entries.length} anúncios em ${messages.length} mensagens${low ? ` · ${low} para revisar` : ''} · tokens: ${fmtNum(r.usage.input)} entrada / ${fmtNum(r.usage.output)} saída.`;
+  drawPreview(el.querySelector('#i-preview'));
 }
 
 function renderImport(el) {
@@ -178,7 +210,7 @@ WTS Forbidden Rites SC
 20x Omen of Light 3 div each
 300 Exalted Orb 1 div total
 Atlas completion service 15 div"></textarea>
-    <div class="toolbar"><button class="primary" id="i-parse">Pré-visualizar</button><span class="muted small" id="i-status"></span></div>
+    <div class="toolbar"><button class="primary" id="i-parse">Pré-visualizar</button><button id="i-claude">✦ Ler com Claude</button><span class="muted small" id="i-status"></span></div>
     <div id="i-preview"></div>`;
   el.querySelector('#i-parse').onclick = async () => {
     const status = el.querySelector('#i-status');
@@ -189,7 +221,16 @@ Atlas completion service 15 div"></textarea>
     status.textContent = `${preview.entries.length} anúncios reconhecidos · ${preview.skipped.length} linhas ignoradas`;
     drawPreview(el.querySelector('#i-preview'));
   };
+  el.querySelector('#i-claude').onclick = async () => {
+    const status = el.querySelector('#i-status');
+    const text = el.querySelector('#i-text').value.trim();
+    if (!text) { status.textContent = 'Cole algum anúncio primeiro.'; return; }
+    try {
+      await claudeRead(el, [{ id: 'colado', text, postedAt: el.querySelector('#i-date').value || null }], status, { source: 'Discord TFT (colado manualmente) · lido pelo Claude' });
+    } catch (e) { status.textContent = `Erro: ${e.message}`; }
+  };
   setupBotCard(el);
+  setupClaudeButtons(el);
 }
 
 function drawPreview(el) {
@@ -209,7 +250,7 @@ function drawPreview(el) {
       <tbody>${preview.entries.map((e, i) => `<tr>
         <td><input type="checkbox" data-i="${i}" checked></td>
         <td><select data-kind="${i}"><option value="bulk" ${e.kind === 'bulk' ? 'selected' : ''}>bulk</option><option value="service" ${e.kind === 'service' ? 'selected' : ''}>serviço</option></select></td>
-        <td><div class="item">${iconImg(index?.get(e.item.toLowerCase())?.icon)}<span>${esc(e.item)} ${e.matched ? '<span class="pill good">poe.ninja</span>' : ''}</span></div></td>
+        <td><div class="item">${iconImg(index?.get(e.item.toLowerCase())?.icon)}<span>${esc(e.item)} ${e.matched ? '<span class="pill good">poe.ninja</span>' : ''}${e.parsedBy === 'claude' ? ` <span class="pill${e.confidence === 'baixa' ? ' warn' : ''}" title="Lido pelo Claude · confiança ${esc(e.confidence)}">✦ ${esc(e.confidence)}</span>` : ''}${e.note ? `<br><span class="muted small">${esc(e.note)}</span>` : ''}</span></div></td>
         <td class="num">${e.qty ?? '—'}</td>
         <td class="num">${fmtNum(e.price)} ${esc(e.currency)}</td>
         <td><select data-basis="${i}"><option value="each" ${e.basis === 'each' ? 'selected' : ''}>por unidade</option><option value="total" ${e.basis === 'total' ? 'selected' : ''}>total</option><option value="unknown" ${e.basis === 'unknown' ? 'selected' : ''}>? (assumir unidade)</option></select></td>
@@ -231,7 +272,7 @@ function drawPreview(el) {
       e.kind = el.querySelector(`[data-kind="${i}"]`).value;
       e.basis = el.querySelector(`[data-basis="${i}"]`).value;
       e.unitPrice = e.basis === 'total' && e.qty ? e.price / e.qty : e.price;
-      e.needsReview = e.basis === 'unknown' && e.qty != null;
+      e.needsReview = (e.basis === 'unknown' && e.qty != null) || e.confidence === 'baixa';
       chosen.push(e);
     });
     if (!chosen.length && !preview.seenMessageIds?.length) return;

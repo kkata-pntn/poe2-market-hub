@@ -7,6 +7,7 @@ import { ROOT, config, USER_AGENT } from './config.js';
 import { getLeagues, getOverview, normalize, getIcon, EXCHANGE_TYPES, ITEM_TYPES } from './ninja.js';
 import { history, commitData } from './git.js';
 import * as discord from './discord.js';
+import * as claude from './claude.js';
 
 const PUBLIC = path.join(ROOT, 'public');
 const DATA = path.join(ROOT, 'data');
@@ -93,6 +94,14 @@ const routes = {
     const seen = await readJson(SEEN_FILE, { ids: [] });
     const messages = await discord.recentMessages(new Set(seen.ids));
     return { messages };
+  },
+  // Leitura com o Claude (opcional, API paga). Só texto dos anúncios; a chave fica no servidor.
+  'GET /api/claude/status': async () => claude.status(),
+  'POST /api/claude/parse': async (req) => {
+    const { messages = [], knownNames = [], defaultLeague = null } = await body(req);
+    if (!Array.isArray(messages) || !messages.length) throw Object.assign(new Error('nenhuma mensagem'), { status: 400 });
+    if (messages.length > 300) throw Object.assign(new Error('no máximo 300 mensagens por vez'), { status: 400 });
+    return claude.parseMessages(messages, { knownNames, defaultLeague });
   },
   'DELETE /api/tft/entries': async (req, url) => {
     const id = url.searchParams.get('id');

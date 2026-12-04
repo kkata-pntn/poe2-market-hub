@@ -15,6 +15,9 @@ const defaults = {
   // Bot OFICIAL do Discord, só no servidor de vocês (veja docs/discord-bot.md). Token é segredo: só aqui.
   discordBotToken: '',
   discordChannelId: '',
+  // Claude (opcional, pago à parte): chave da API da Anthropic. Vazio = usa o login do `ant auth login`.
+  anthropicApiKey: '',
+  claudeModel: 'claude-opus-5-5',
 };
 
 let local = {};

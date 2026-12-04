@@ -6,7 +6,7 @@ do Discord The Forbidden Trove (importados manualmente), links prontos para o tr
 > Ferramenta pessoal. Não é afiliada nem endossada pela Grinding Gear Games.
 
 ## Rodar
-Requer Node.js 20+ (sem `npm install`, não há dependências).
+Requer Node.js 20+. Na primeira vez rode `npm install` (o atalho `Iniciar PoE2 Hub.cmd` faz isso sozinho). A única dependência é o SDK oficial da Anthropic, usado só pelo botão opcional "Ler com Claude" (veja `docs/claude.md`).
 
 ```powershell
 npm start
