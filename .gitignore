@@ -1,0 +1,7 @@
+node_modules/
+cache/
+backups/
+config.local.json
+*.log
+.DS_Store
+Thumbs.db

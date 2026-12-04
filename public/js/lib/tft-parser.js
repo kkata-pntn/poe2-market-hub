@@ -1,0 +1,142 @@
+// Parser de anúncios colados MANUALMENTE do Discord (ex.: The Forbidden Trove).
+// Não acessa o Discord: só lê o texto que você mesmo copiou e colou.
+// Nomes de usuário não são guardados — só item, quantidade, preço e liga.
+
+const CURRENCY_ALIASES = [
+  [/^(divine|divines|divs?|d)$/i, 'divine'],
+  [/^(exalted|exalts?|exa|ex|exs)$/i, 'exalted'],
+  [/^(chaos|c)$/i, 'chaos'],
+];
+const PRICE_RE = /(?:@\s*)?(\d+(?:[.,]\d+)?)\s*(k)?\s*(divines?|divs?|d|exalted|exalts?|exa|exs|ex|chaos|c)\b(?:\s*(?:orbs?)?\s*(each|ea|per|apiece|cada|\/\s*ea|\/\s*each|total|tot|for all|all|in total))?/i;
+const QTY_RE = /(?:^|\s)(\d{1,6})\s*x(?=\s|$)|(?:^|\s)x\s*(\d{1,6})(?=\s|$)|(?:^|\s)(\d{1,6})\s+(?=[a-z])/i;
+const MODE_RE = /\b(wts|selling|sell|vendo|wtb|buying|buy|compro|lf|looking for)\b/i;
+const LEAGUES = [
+  [/\b(hc|hardcore)\s*(forbidden rites|fr)\b/i, 'HC Forbidden Rites'],
+  [/\b(forbidden rites|fr|0\.5\.5)\b/i, 'Forbidden Rites'],
+  [/\b(hc|hardcore)\s*(runes of aldur|roa)\b/i, 'HC Runes of Aldur'],
+  [/\b(runes of aldur|roa)\b/i, 'Runes of Aldur'],
+  [/\bstandard\b/i, 'Standard'],
+];
+const SERVICE_RE = /\b(service|services|carry|carries|rush|boss(?:es)?|kills?|runs?|leveling|levelling|uber|simulacrum|trials?|sanctum|atlas|completion|ascend|ascendancy|pinnacle|unlock|craft(?:ing)? service|boost)\b/i;
+
+function normCurrency(raw) {
+  for (const [re, id] of CURRENCY_ALIASES) if (re.test(raw)) return id;
+  return raw.toLowerCase();
+}
+
+function detectLeague(line) {
+  for (const [re, name] of LEAGUES) if (re.test(line)) return name;
+  return null;
+}
+
+function detectMode(line) {
+  const m = line.match(MODE_RE);
+  if (!m) return null;
+  return /wtb|buy|compro|lf|looking/i.test(m[1]) ? 'WTB' : 'WTS';
+}
+
+// Discord ao copiar inclui cabeçalhos tipo "Fulano — 10/09/2026 14:32" ou "[14:32] Fulano:".
+function isDiscordHeader(line) {
+  return /—\s*(\d{1,2}\/\d{1,2}\/\d{2,4}|today|hoje|yesterday|ontem)/i.test(line);
+}
+// "[14:32] Fulano: WTS ..." -> "WTS ..." (remove o nome de quem postou)
+function stripInlineAuthor(line) {
+  return line.replace(/^\[\d{1,2}:\d{2}(?::\d{2})?\]\s*[^:]{1,40}:\s*/, '');
+}
+
+function singular(s) {
+  return s.replace(/\bomens\b/gi, 'Omen').replace(/\bcores\b/gi, 'Core').replace(/\bessences\b/gi, 'Essence')
+    .replace(/\bruns\b/gi, 'Run').replace(/\borbs\b/gi, 'Orb').replace(/\bcatalysts\b/gi, 'Catalyst');
+}
+
+function cleanName(line, priceMatch) {
+  let s = line.replace(priceMatch[0], ' ')
+    .replace(MODE_RE, ' ')
+    .replace(/<[^>]+>/g, ' ')            // menções/emojis do Discord
+    .replace(/:[a-z0-9_]+:/gi, ' ')       // :emoji:
+    .replace(/(?:^|\s)(\d{1,6})\s*x(?=\s|$)|(?:^|\s)x\s*(\d{1,6})(?=\s|$)/i, ' ')
+    .replace(/^\s*\d{1,6}\s+/, ' ')
+    .replace(/\b(each|ea|per|for|at|price|preço|pm|dm|me|ign|@)\b/gi, ' ')
+    .replace(/[|•*_~`>\-–—:,;!()[\]]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  for (const [re] of LEAGUES) s = s.replace(re, ' ').trim();
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function matchKnown(text, knownNames) {
+  if (!knownNames?.length) return null;
+  const hay = ' ' + singular(text).toLowerCase() + ' ';
+  let best = null;
+  for (const name of knownNames) {
+    const n = name.toLowerCase();
+    if (n.length < 4) continue;
+    if (hay.includes(' ' + n + ' ') || hay.includes(n)) {
+      if (!best || n.length > best.length) best = name;
+    }
+  }
+  return best;
+}
+
+/**
+ * @param {string} text texto colado
+ * @param {{knownNames?: string[], defaultLeague?: string, postedAt?: string}} opts
+ * @returns {{entries: object[], skipped: string[]}}
+ */
+export function parseTftText(text, opts = {}) {
+  const entries = [];
+  const skipped = [];
+  let ctxLeague = opts.defaultLeague || null;
+  let ctxMode = 'WTS';
+
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const line = stripInlineAuthor(rawLine.trim());
+    if (!line) continue;
+    if (isDiscordHeader(line)) { ctxMode = 'WTS'; continue; }
+
+    const league = detectLeague(line);
+    const mode = detectMode(line);
+    if (league) ctxLeague = league;
+    if (mode) ctxMode = mode;
+
+    // Usa o ÚLTIMO preço da linha: em "300 Exalted Orb 1 div total" o preço é "1 div", não "300 Exalted".
+    const all = [...line.matchAll(new RegExp(PRICE_RE.source, 'gi'))];
+    const pm = all.length ? all[all.length - 1] : null;
+    if (!pm) { if (!league && !mode) skipped.push(line); continue; }
+
+    const amount = Number(pm[1].replace(',', '.')) * (pm[2] ? 1000 : 1);
+    const currency = normCurrency(pm[3]);
+    const basisRaw = (pm[4] || '').toLowerCase();
+    const basis = /each|ea|per|apiece|cada/.test(basisRaw) ? 'each' : /total|tot|all/.test(basisRaw) ? 'total' : 'unknown';
+
+    const withoutPrice = line.replace(pm[0], ' ');
+    const qm = withoutPrice.match(QTY_RE);
+    const qty = qm ? Number(qm[1] || qm[2] || qm[3]) : null;
+
+    const name = cleanName(line, pm);
+    if (!name || name.length < 3) { skipped.push(line); continue; }
+    const known = matchKnown(name, opts.knownNames);
+    const isService = !known && SERVICE_RE.test(name);
+
+    let unitPrice = null;
+    if (basis === 'each' || (!qty && basis !== 'total')) unitPrice = amount;
+    else if (qty && basis === 'total') unitPrice = amount / qty;
+    else if (qty && basis === 'unknown') unitPrice = amount; // suposição: por unidade (marcado para revisão)
+
+    entries.push({
+      mode: ctxMode,
+      league: ctxLeague,
+      kind: isService ? 'service' : 'bulk',
+      item: known || singular(name),
+      matched: Boolean(known),
+      qty,
+      price: amount,
+      currency,
+      basis,
+      unitPrice,
+      needsReview: basis === 'unknown' && qty != null,
+      postedAt: opts.postedAt || null,
+      raw: line.slice(0, 300),
+    });
+  }
+  return { entries, skipped };
+}
