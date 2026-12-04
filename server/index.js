@@ -6,10 +6,12 @@ import { randomUUID } from 'node:crypto';
 import { ROOT, config, USER_AGENT } from './config.js';
 import { getLeagues, getOverview, normalize, EXCHANGE_TYPES, ITEM_TYPES } from './ninja.js';
 import { history, commitData } from './git.js';
+import * as discord from './discord.js';
 
 const PUBLIC = path.join(ROOT, 'public');
 const DATA = path.join(ROOT, 'data');
 const TFT_FILE = path.join(DATA, 'tft', 'entries.json');
+const SEEN_FILE = path.join(DATA, 'tft', 'discord-seen.json');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -67,13 +69,30 @@ const routes = {
 
   'GET /api/tft/entries': async () => readJson(TFT_FILE, { entries: [] }),
   'POST /api/tft/entries': async (req) => {
-    const { entries = [], source = 'colado manualmente', by = 'desconhecido' } = await body(req);
+    const { entries = [], source = 'colado manualmente', by = 'desconhecido', seenMessageIds = [] } = await body(req);
     const db = await readJson(TFT_FILE, { entries: [] });
     const importedAt = new Date().toISOString();
     for (const e of entries) db.entries.push({ ...e, id: randomUUID(), importedAt, source, by });
     await writeJson(TFT_FILE, db);
-    const git = await commitData(['data/tft/entries.json'], `dados(tft): +${entries.length} anúncios importados por ${by}`);
+    const files = ['data/tft/entries.json'];
+    if (seenMessageIds.length) {
+      // Mensagens do canal do bot já revisadas (importadas ou descartadas) não aparecem de novo — em nenhum dos PCs.
+      const seen = await readJson(SEEN_FILE, { ids: [] });
+      seen.ids = [...new Set([...seen.ids, ...seenMessageIds.map(String)])];
+      await writeJson(SEEN_FILE, seen);
+      files.push('data/tft/discord-seen.json');
+    }
+    const git = await commitData(files, `dados(tft): +${entries.length} anúncios importados por ${by}`);
     return { ok: true, total: db.entries.length, git };
+  },
+
+  'GET /api/discord/status': async () => {
+    try { return await discord.status(); } catch (e) { return { configured: true, error: e.message }; }
+  },
+  'GET /api/discord/messages': async () => {
+    const seen = await readJson(SEEN_FILE, { ids: [] });
+    const messages = await discord.recentMessages(new Set(seen.ids));
+    return { messages };
   },
   'DELETE /api/tft/entries': async (req, url) => {
     const id = url.searchParams.get('id');

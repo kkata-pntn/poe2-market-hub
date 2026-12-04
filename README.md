@@ -26,6 +26,10 @@ Opcional: copie `config.local.example.json` para `config.local.json` e coloque u
 | Histórico & Backups | pronto |
 | Builds, Farms, Únicos, Gemas, Crafting, Flips, Serviços, Watchlist, Liga, Roadmap | estrutura (em breve) |
 
+## Anúncios do TFT com um clique (bot)
+Encaminhe os anúncios do TFT para um canal do servidor de vocês. Um bot oficial lê esse canal e o app importa tudo.
+Passo a passo em [docs/discord-bot.md](docs/discord-bot.md).
+
 ## Trabalhando em dupla (dois PCs, dois Claudes)
 O projeto é um repositório **Git**. O log de alterações é o próprio histórico (`git log`, ou a tela *Histórico* do app),
 mais o `CHANGELOG.md`. Para os dois editarem:

@@ -117,9 +117,51 @@ async function getRatesFor(league) {
   return ratesCache.get(league);
 }
 
+async function knownNamesFor(league, status) {
+  try {
+    const ninjaLeague = (state.meta.leagues || []).some(l => l.id === league) ? league : state.league;
+    return [...(await loadIndex(ninjaLeague)).values()].map(i => i.name);
+  } catch { status.textContent = 'poe.ninja indisponível — seguindo sem reconhecimento de nomes.'; return []; }
+}
+
+async function setupBotCard(el) {
+  const card = el.querySelector('#bot-card');
+  let st;
+  try { st = await api('/api/discord/status'); } catch (e) { st = { configured: true, error: e.message }; }
+  if (!st.configured) {
+    card.innerHTML = `<h3>Do servidor do grupo (bot)</h3><p class="small muted">Ainda não configurado. Siga o guia <code>docs/discord-bot.md</code>: encaminhe anúncios do TFT para um canal do seu servidor e o bot traz tudo para cá com um clique.</p>`;
+    return;
+  }
+  if (st.error) { card.innerHTML = `<h3>Do servidor do grupo (bot)</h3><div class="note small">${esc(st.error)}</div>`; return; }
+  card.innerHTML = `<h3>Do servidor do grupo (bot)</h3>
+    <p class="small muted">Bot <b>${esc(st.bot)}</b> lendo <b>#${esc(st.channel)}</b>. Encaminhe anúncios do TFT para esse canal (botão direito → Encaminhar) e clique abaixo.</p>
+    <div class="toolbar" style="margin:0"><button class="primary" id="bot-fetch">Buscar mensagens novas</button><span class="muted small" id="bot-status"></span></div>`;
+  card.querySelector('#bot-fetch').onclick = async () => {
+    const status = card.querySelector('#bot-status');
+    status.textContent = 'Lendo o canal…';
+    try {
+      const { messages } = await api('/api/discord/messages');
+      if (!messages.length) { status.textContent = 'Nenhuma mensagem nova no canal.'; return; }
+      status.textContent = `${messages.length} mensagens novas · reconhecendo itens…`;
+      const league = el.querySelector('#i-league').value;
+      const names = await knownNamesFor(league, status);
+      const entries = [], skipped = [];
+      for (const m of messages) {
+        const r = parseTftText(m.text, { knownNames: names, defaultLeague: league, postedAt: m.postedAt || null });
+        r.entries.forEach(e => entries.push({ ...e, sourceMessageId: m.id }));
+        skipped.push(...r.skipped);
+      }
+      preview = { entries, skipped, seenMessageIds: messages.map(m => m.id), source: 'Discord TFT (encaminhado ao servidor do grupo)' };
+      status.textContent = `${messages.length} mensagens · ${entries.length} anúncios reconhecidos. Ao salvar, todas essas mensagens ficam marcadas como lidas.`;
+      drawPreview(el.querySelector('#i-preview'));
+    } catch (e) { status.textContent = `Erro: ${e.message}`; }
+  };
+}
+
 function renderImport(el) {
   el.innerHTML = `
-    <div class="note info">Abra o canal no <b>seu</b> Discord, selecione os anúncios, copie (Ctrl+C) e cole abaixo. O app não acessa o Discord — isso evita qualquer risco à sua conta.</div>
+    <div class="card" id="bot-card" style="margin-bottom:12px"><div class="loading">Verificando bot…</div></div>
+    <div class="note info">Ou cole manualmente: abra o canal no <b>seu</b> Discord, selecione os anúncios, copie (Ctrl+C) e cole abaixo. O app nunca usa a sua conta do Discord.</div>
     <div class="toolbar">
       <label>Liga padrão <select id="i-league">${['Forbidden Rites', 'HC Forbidden Rites', 'Runes of Aldur', 'HC Runes of Aldur', 'Standard'].map(l => `<option>${l}</option>`).join('')}</select></label>
       <label>Data dos posts <input type="date" id="i-date"></label>
@@ -136,19 +178,25 @@ Atlas completion service 15 div"></textarea>
     const status = el.querySelector('#i-status');
     status.textContent = 'Carregando nomes de itens do poe.ninja para reconhecer os anúncios…';
     const league = el.querySelector('#i-league').value;
-    let names = [];
-    try {
-      const ninjaLeague = (state.meta.leagues || []).some(l => l.id === league) ? league : state.league;
-      names = [...(await loadIndex(ninjaLeague)).values()].map(i => i.name);
-    } catch { status.textContent = 'poe.ninja indisponível — seguindo sem reconhecimento de nomes.'; }
+    const names = await knownNamesFor(league, status);
     preview = parseTftText(el.querySelector('#i-text').value, { knownNames: names, defaultLeague: league, postedAt: el.querySelector('#i-date').value || null });
     status.textContent = `${preview.entries.length} anúncios reconhecidos · ${preview.skipped.length} linhas ignoradas`;
     drawPreview(el.querySelector('#i-preview'));
   };
+  setupBotCard(el);
 }
 
 function drawPreview(el) {
-  if (!preview.entries.length) { el.innerHTML = '<div class="empty">Nenhum preço encontrado no texto. Os anúncios precisam ter um valor tipo “3 div”, “150 ex”.</div>'; return; }
+  if (!preview.entries.length) {
+    el.innerHTML = '<div class="empty">Nenhum preço encontrado no texto. Os anúncios precisam ter um valor tipo “3 div”, “150 ex”.</div>' +
+      (preview.seenMessageIds?.length ? '<div class="toolbar"><button id="p-dismiss">Marcar essas mensagens como lidas</button></div>' : '');
+    const d = el.querySelector('#p-dismiss');
+    if (d) d.onclick = async () => {
+      await api('/api/tft/entries', { method: 'POST', body: JSON.stringify({ entries: [], by: state.user || 'desconhecido', seenMessageIds: preview.seenMessageIds }) });
+      el.innerHTML = '<div class="empty">Mensagens marcadas como lidas.</div>';
+    };
+    return;
+  }
   el.innerHTML = `
     <div class="table-wrap"><table>
       <thead><tr><th><input type="checkbox" id="p-all" checked aria-label="Selecionar todos"></th><th>Tipo</th><th>Item / serviço</th><th class="num">Qtd.</th><th class="num">Preço</th><th>Base</th><th>Liga</th><th>Original</th></tr></thead>
@@ -179,8 +227,11 @@ function drawPreview(el) {
       e.needsReview = e.basis === 'unknown' && e.qty != null;
       chosen.push(e);
     });
-    if (!chosen.length) return;
-    const r = await api('/api/tft/entries', { method: 'POST', body: JSON.stringify({ entries: chosen, by, source: 'Discord TFT (colado manualmente)' }) });
+    if (!chosen.length && !preview.seenMessageIds?.length) return;
+    const r = await api('/api/tft/entries', { method: 'POST', body: JSON.stringify({
+      entries: chosen, by, source: preview.source || 'Discord TFT (colado manualmente)', seenMessageIds: preview.seenMessageIds || [],
+    }) });
+    el.querySelector('#p-save').disabled = true; // evita salvar o mesmo lote duas vezes
     el.querySelector('#p-status').textContent = `Salvo! ${chosen.length} anúncios (total: ${r.total}). ${r.git?.committed ? 'Commit criado no histórico.' : `Sem commit: ${r.git?.reason || ''}`}`;
   };
 }
@@ -188,7 +239,7 @@ function drawPreview(el) {
 function renderRules(el) {
   el.innerHTML = `
     <div class="grid">
-      <div class="card"><h3>Discord (TFT)</h3><p>Automatizar uma conta de usuário (“self-bot”, ler canais com seu token, extensões que raspam mensagens) é proibido pelo Discord e pode banir a conta. Por isso a importação é <b>manual</b>: você copia e cola.</p><p class="small muted">Alternativa 100% permitida no futuro: um bot oficial do Discord — mas só pode ler o servidor se os admins do TFT o convidarem.</p></div>
+      <div class="card"><h3>Discord (TFT)</h3><p>Automatizar uma conta de usuário (“self-bot”, ler canais com seu token, extensões que raspam mensagens) é proibido pelo Discord e pode banir a conta. Por isso os anúncios chegam por <b>copiar e colar</b> ou por <b>encaminhamento</b> para o servidor de vocês, que um bot oficial lê.</p><p class="small muted">O bot nunca entra no TFT. Isso só seria possível com convite dos admins de lá.</p></div>
       <div class="card"><h3>Site de trade (GGG)</h3><p>A API do trade não faz parte da API pública documentada da GGG; consultá-la por script é engenharia reversa (Termos, seção 7i). O app só <b>gera links</b> de busca — você clica e confere.</p><p class="small muted">Para valores automáticos, o app usa o poe.ninja (que já agrega o trade). Caminho oficial futuro: a API de Currency Exchange da GGG via OAuth (inscrições de apps estão fechadas no momento).</p></div>
       <div class="card"><h3>poe.ninja</h3><p>Só os endpoints de <b>economia</b> são liberados. Builds/perfis/personagens são proibidos para terceiros. O app passa por um proxy local com cache de 30 min, um pedido por vez e User-Agent identificado.</p></div>
     </div>

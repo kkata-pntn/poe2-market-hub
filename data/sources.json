@@ -70,8 +70,8 @@
 
     { "id": "tft", "category": "comunidade", "name": "The Forbidden Trove (Discord)", "url": "",
       "covers": ["bulk", "serviços (carries, boss kills, atlas)", "preços negociados fora do trade"],
-      "access": "Importação MANUAL (copiar e colar)", "status": "integrado (manual)",
-      "tos": "Self-bot/automação de conta de usuário é proibido pelo Discord. Bot oficial só com convite dos admins." },
+      "access": "Copiar e colar, ou encaminhar para o servidor do grupo (lido pelo bot oficial)", "status": "integrado (manual)",
+      "tos": "Self-bot/automação de conta de usuário é proibido pelo Discord. O bot só lê o servidor de vocês; dentro do TFT, só com convite dos admins." },
     { "id": "reddit", "category": "comunidade", "name": "r/PathOfExile2", "url": "https://www.reddit.com/r/PathOfExile2/",
       "covers": ["discussões de meta", "economia"],
       "access": "Consulta manual", "status": "referência", "tos": "" }

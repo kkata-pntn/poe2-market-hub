@@ -12,6 +12,9 @@ const defaults = {
   contact: '',
   // Tempo de cache das respostas do poe.ninja. PoE2 atualiza ~1x por hora; não diminua abaixo de 10 min.
   ninjaCacheMinutes: 30,
+  // Bot OFICIAL do Discord, só no servidor de vocês (veja docs/discord-bot.md). Token é segredo: só aqui.
+  discordBotToken: '',
+  discordChannelId: '',
 };
 
 let local = {};

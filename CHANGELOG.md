@@ -4,6 +4,9 @@ Formato: cada entrada com data, autor e o que mudou. Mudanças de dados feitas p
 (importação/remoção de anúncios) viram commits automáticos e não precisam entrar aqui.
 
 ## Não lançado
+- 2026-12-04 (Claude): bot oficial do Discord que lê o canal do servidor do grupo. Anúncios do TFT encaminhados para lá
+  entram no importador com um clique. Mensagens revisadas ficam em `data/tft/discord-seen.json` para não repetir.
+  Guia em `docs/discord-bot.md`.
 
 ## 0.1.0 — 2026-12-04 (Claude, a pedido do dono)
 - Estrutura inicial: servidor Node local sem dependências, interface web com menu de seções.

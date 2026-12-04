@@ -15,7 +15,7 @@ Dois donos editam o mesmo repositório Git, cada um com o seu Claude. Responda e
 4. Rode `npm test` se mexeu no parser ou em `public/js/lib/`.
 
 ## Regras de ToS (NÃO NEGOCIÁVEIS — o objetivo é ninguém tomar ban)
-- **Discord / The Forbidden Trove**: nunca ler o Discord por automação (self-bot, token de usuário, raspagem pelo navegador, extensões). Dados do TFT entram só por **copiar e colar manual** na aba "Importar". Não salvar nomes de usuário.
+- **Discord / The Forbidden Trove**: nunca ler o Discord por automação (self-bot, token de usuário, raspagem pelo navegador, extensões). Dados do TFT entram só por **copiar e colar manual** ou pelo **bot oficial** (`server/discord.js`), que lê SOMENTE o canal do servidor do grupo para onde os donos encaminham anúncios manualmente (guia em `docs/discord-bot.md`). O bot nunca entra no TFT sem convite dos admins, só faz leitura e nunca usa token de usuário. O token fica só em `config.local.json`: nunca imprimir, logar, commitar ou enviar ao frontend. Não salvar nomes de usuário.
 - **Trade oficial (pathofexile.com/trade2)**: nunca chamar a API do trade por código (não é API pública documentada — Termos GGG seção 7i). Só gerar **links** que o usuário abre. Valores automáticos vêm do poe.ninja.
 - **API oficial da GGG**: só endpoints da documentação (https://www.pathofexile.com/developer/docs), com OAuth e User-Agent no formato `OAuth {clientId}/{versão} (contact: ...)`.
 - **poe.ninja**: só endpoints de **economia** (`/poe2/api/economy/...`), sempre pelo proxy `server/ninja.js` (cache ≥ 10 min, 1 requisição por vez). API de builds/perfis/personagens é PROIBIDA.
