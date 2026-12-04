@@ -180,7 +180,7 @@ async function setupClaudeButtons(el) {
   try { claudeStatus = claudeStatus?.configured ? claudeStatus : await api('/api/claude/status'); } catch (e) { claudeStatus = { configured: false, error: e.message }; }
   el.querySelectorAll('#bot-claude, #i-claude').forEach(b => {
     b.disabled = !claudeStatus.configured;
-    b.title = claudeStatus.configured ? `Lê com o Claude (${claudeStatus.model}) — cobrado na sua conta da API da Anthropic` : `Claude não configurado: ${claudeStatus.error || ''}. Veja docs/claude.md`;
+    b.title = claudeStatus.configured ? `Lê com o Claude (${claudeStatus.model}) — cobrado na sua conta da API da Anthropic` : `Claude não configurado: ${claudeStatus.error || ''}. Veja docs/leitura-com-claude.md`;
   });
 }
 

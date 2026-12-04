@@ -28,7 +28,7 @@ Dois donos editam o mesmo repositório Git, cada um com o seu Claude. Responda e
 - `server/index.js` — servidor HTTP (127.0.0.1:5173), rotas `/api/*` e arquivos estáticos.
 - `server/ninja.js` — proxy + cache do poe.ninja. `server/git.js` — histórico e auto-commit de dados.
 - `public/js/app.js` — roteador e menu. Seções em `public/js/sections/*.js` (cada uma exporta `render(el)`).
-- `server/claude.js` — leitura opcional dos anúncios com o Claude (saída JSON estruturada). Guia: `docs/claude.md`.
+- `server/claude.js` — leitura opcional dos anúncios com o Claude (saída JSON estruturada). Guia: `docs/leitura-com-claude.md`.
 - `public/js/lib/tft-parser.js` — parser dos anúncios colados. `public/js/lib/trade.js` — gerador de links do trade.
 - `data/sections.json` — seções "em breve" (placeholders). Para preencher uma: crie `public/js/sections/<id>.js`, registre em `ROUTES` no `app.js` e mude o status para `ativo`.
 - `data/sources.json` — catálogo de fontes. `data/tft/entries.json` — anúncios importados.

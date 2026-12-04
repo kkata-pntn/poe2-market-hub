@@ -6,7 +6,7 @@ do Discord The Forbidden Trove (importados manualmente), links prontos para o tr
 > Ferramenta pessoal. Não é afiliada nem endossada pela Grinding Gear Games.
 
 ## Rodar
-Requer Node.js 20+. Na primeira vez rode `npm install` (o atalho `Iniciar PoE2 Hub.cmd` faz isso sozinho). A única dependência é o SDK oficial da Anthropic, usado só pelo botão opcional "Ler com Claude" (veja `docs/claude.md`).
+Requer Node.js 20+. Na primeira vez rode `npm install` (o atalho `Iniciar PoE2 Hub.cmd` faz isso sozinho). A única dependência é o SDK oficial da Anthropic, usado só pelo botão opcional "Ler com Claude" (veja `docs/leitura-com-claude.md`).
 
 ```powershell
 npm start
@@ -38,7 +38,7 @@ mais o `CHANGELOG.md`. Para os dois editarem:
    `git config --global user.name "Seu Nome"` e `git config --global user.email "seu-email"`.
 1. Um de vocês cria um repositório **privado** no GitHub (ex.: `poe2-market-hub`) e convida o outro como colaborador.
 2. Neste PC: `git remote add origin https://github.com/<usuario>/poe2-market-hub.git` e `git push -u origin main --follow-tags`.
-3. No PC do amigo: `git clone https://github.com/<usuario>/poe2-market-hub.git` e `npm start`.
+3. No PC do amigo: siga o passo a passo em [`docs/entrar-no-projeto.md`](docs/entrar-no-projeto.md) (instalar, aceitar o convite, `git clone`, abrir o `Iniciar PoE2 Hub.cmd`).
 4. No dia a dia: `.\scripts\sync.ps1` (baixa o do outro e envia o seu).
 
 Cada Claude lê o `CLAUDE.md` automaticamente e segue as mesmas regras (commits, changelog, ToS).

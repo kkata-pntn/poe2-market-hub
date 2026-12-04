@@ -4,9 +4,11 @@ Formato: cada entrada com data, autor e o que mudou. Mudanças de dados feitas p
 (importação/remoção de anúncios) viram commits automáticos e não precisam entrar aqui.
 
 ## Não lançado
+- 2026-12-04 (Claude, a pedido do dono): guia `docs/entrar-no-projeto.md` para o segundo dono entrar pelo GitHub.
+  `docs/claude.md` virou `docs/leitura-com-claude.md` (no Windows o nome antigo era lido como instruções do Claude).
 - 2026-12-04 (Claude, a pedido do dono): botão "✦ Ler com Claude" no importador (bot e texto colado). O servidor manda
   só o texto dos anúncios para a API da Anthropic e recebe item, quantidade, preço, base, raridade, ilvl, corrupção,
-  confiança e uma nota; tudo passa pela prévia antes de salvar. Opcional e pago à parte; guia em `docs/claude.md`.
+  confiança e uma nota; tudo passa pela prévia antes de salvar. Opcional e pago à parte; guia em `docs/leitura-com-claude.md`.
   Nova dependência: `@anthropic-ai/sdk` (rode `npm install`).
 - 2026-12-04 (Claude): bot oficial do Discord que lê o canal do servidor do grupo. Anúncios do TFT encaminhados para lá
   entram no importador com um clique. Mensagens revisadas ficam em `data/tft/discord-seen.json` para não repetir.
