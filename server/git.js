@@ -43,6 +43,11 @@ export async function commitData(files, message) {
     await git(['commit', '-m', message, '--', ...files]);
     return { committed: true };
   } catch (e) {
-    return { committed: false, reason: e.message.slice(0, 200) };
+    try { await git(['reset', '-q', '--', ...files]); } catch {} // não deixa nada "meio commitado"
+    if (/tell me who you are|user\.name|user\.email/i.test(e.message)) {
+      return { committed: false, reason: 'o Git deste PC não tem nome configurado (veja o README: git config user.name). Os dados foram salvos; o commit fica pendente.' };
+    }
+    const msg = e.message.split('\n').filter(l => l && !/^warning:/i.test(l)).join(' ');
+    return { committed: false, reason: msg.slice(0, 200) };
   }
 }

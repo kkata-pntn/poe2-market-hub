@@ -41,3 +41,9 @@ test('linhas sem preço são ignoradas', () => {
   assert.equal(entries.length, 0);
   assert.equal(skipped.length, 2);
 });
+
+test('sem quantidade, o preço vale para o item/serviço inteiro', () => {
+  const { entries } = parseTftText('Pinnacle boss kill service 20 div', { knownNames: known });
+  assert.equal(entries[0].basis, 'each');
+  assert.equal(entries[0].unitPrice, 20);
+});

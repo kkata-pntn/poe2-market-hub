@@ -106,11 +106,11 @@ export function parseTftText(text, opts = {}) {
     const amount = Number(pm[1].replace(',', '.')) * (pm[2] ? 1000 : 1);
     const currency = normCurrency(pm[3]);
     const basisRaw = (pm[4] || '').toLowerCase();
-    const basis = /each|ea|per|apiece|cada/.test(basisRaw) ? 'each' : /total|tot|all/.test(basisRaw) ? 'total' : 'unknown';
-
     const withoutPrice = line.replace(pm[0], ' ');
     const qm = withoutPrice.match(QTY_RE);
     const qty = qm ? Number(qm[1] || qm[2] || qm[3]) : null;
+    // Sem quantidade, o preço é do item/serviço inteiro (= por unidade).
+    const basis = /each|ea|per|apiece|cada/.test(basisRaw) || qty == null ? 'each' : /total|tot|all/.test(basisRaw) ? 'total' : 'unknown';
 
     const name = cleanName(line, pm);
     if (!name || name.length < 3) { skipped.push(line); continue; }

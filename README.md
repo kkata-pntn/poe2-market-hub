@@ -30,6 +30,8 @@ Opcional: copie `config.local.example.json` para `config.local.json` e coloque u
 O projeto é um repositório **Git**. O log de alterações é o próprio histórico (`git log`, ou a tela *Histórico* do app),
 mais o `CHANGELOG.md`. Para os dois editarem:
 
+0. Em cada PC, uma vez só, diga ao Git quem você é (aparece no histórico):
+   `git config --global user.name "Seu Nome"` e `git config --global user.email "seu-email"`.
 1. Um de vocês cria um repositório **privado** no GitHub (ex.: `poe2-market-hub`) e convida o outro como colaborador.
 2. Neste PC: `git remote add origin https://github.com/<usuario>/poe2-market-hub.git` e `git push -u origin main --follow-tags`.
 3. No PC do amigo: `git clone https://github.com/<usuario>/poe2-market-hub.git` e `npm start`.
