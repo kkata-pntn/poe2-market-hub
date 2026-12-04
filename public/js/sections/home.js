@@ -1,4 +1,4 @@
-import { api, esc, state, fmtNum, fmtPrice, changeCell, getRates } from '../lib/util.js';
+import { api, esc, iconImg, state, fmtNum, fmtPrice, changeCell, getRates } from '../lib/util.js';
 import { linkForNinjaLine } from '../lib/trade.js';
 
 export async function render(el) {
@@ -31,7 +31,7 @@ export async function render(el) {
     const liquid = cur.lines.filter(l => l.change != null && (l.volume ?? 0) >= 5);
     const ups = [...liquid].sort((a, b) => b.change - a.change).slice(0, 5);
     const downs = [...liquid].sort((a, b) => a.change - b.change).slice(0, 5);
-    const list = (arr) => `<ul class="clean">${arr.map(l => `<li><a href="${esc(linkForNinjaLine(state.league, l))}" target="_blank" rel="noopener">${esc(l.name)}</a> — ${fmtPrice(l.value, rates)} ${changeCell(l.change)}</li>`).join('')}</ul>`;
+    const list = (arr) => `<ul class="clean" style="list-style:none;padding:0">${arr.map(l => `<li class="item">${iconImg(l.icon, 22)}<span><a href="${esc(linkForNinjaLine(state.league, l))}" target="_blank" rel="noopener">${esc(l.name)}</a> — ${fmtPrice(l.value, rates)} ${changeCell(l.change)}</span></li>`).join('')}</ul>`;
     el.querySelector('#movers').innerHTML = `<div class="card"><h3>Altas</h3>${list(ups)}</div><div class="card"><h3>Quedas</h3>${list(downs)}</div>`;
   } catch (e) {
     el.querySelector('#kpis').innerHTML = `<div class="note">Sem dados do poe.ninja agora: ${esc(e.message)}</div>`;

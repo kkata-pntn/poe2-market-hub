@@ -1,7 +1,7 @@
 // Seção 2: preços de bulk e serviços vistos no Discord The Forbidden Trove (TFT).
 // IMPORTANTE (ToS do Discord): o app NÃO lê o Discord. Você copia os anúncios
 // e cola aqui; o parser extrai item, quantidade e preço. Nenhum nome de usuário é salvo.
-import { api, esc, state, fmtNum, fmtPrice, fmtDate, toDivine, getRates } from '../lib/util.js';
+import { api, esc, iconImg, state, fmtNum, fmtPrice, fmtDate, toDivine, getRates } from '../lib/util.js';
 import { parseTftText } from '../lib/tft-parser.js';
 import { linkForBulkEntry, searchUrl } from '../lib/trade.js';
 
@@ -89,7 +89,7 @@ async function drawList(el, entries) {
         const tradeLeague = e.league || league;
         return `<tr>
           <td><span class="pill">${e.mode}</span></td>
-          <td>${esc(e.item)} ${e.matched ? '' : '<span class="pill" title="Não reconhecido na base do poe.ninja">?</span>'}${e.needsReview ? ' <span class="pill warn" title="Não ficou claro se o preço é por unidade ou total">revisar</span>' : ''}<div class="muted small mono" title="Texto original">${esc(e.raw)}</div></td>
+          <td><div class="item">${iconImg(ref?.icon)}<div>${esc(e.item)} ${e.matched ? '' : '<span class="pill" title="Não reconhecido na base do poe.ninja">?</span>'}${e.needsReview ? ' <span class="pill warn" title="Não ficou claro se o preço é por unidade ou total">revisar</span>' : ''}<div class="muted small mono" title="Texto original">${esc(e.raw)}</div></div></div></td>
           <td class="num">${e.qty ?? '—'}</td>
           <td class="num">${fmtNum(e.unitPrice)} ${esc(e.currency)}</td>
           <td class="num">${ref ? fmtPrice(ref.value, rates) : '—'}</td>
@@ -203,7 +203,7 @@ function drawPreview(el) {
       <tbody>${preview.entries.map((e, i) => `<tr>
         <td><input type="checkbox" data-i="${i}" checked></td>
         <td><select data-kind="${i}"><option value="bulk" ${e.kind === 'bulk' ? 'selected' : ''}>bulk</option><option value="service" ${e.kind === 'service' ? 'selected' : ''}>serviço</option></select></td>
-        <td>${esc(e.item)} ${e.matched ? '<span class="pill good">poe.ninja</span>' : ''}</td>
+        <td><div class="item">${iconImg(index?.get(e.item.toLowerCase())?.icon)}<span>${esc(e.item)} ${e.matched ? '<span class="pill good">poe.ninja</span>' : ''}</span></div></td>
         <td class="num">${e.qty ?? '—'}</td>
         <td class="num">${fmtNum(e.price)} ${esc(e.currency)}</td>
         <td><select data-basis="${i}"><option value="each" ${e.basis === 'each' ? 'selected' : ''}>por unidade</option><option value="total" ${e.basis === 'total' ? 'selected' : ''}>total</option><option value="unknown" ${e.basis === 'unknown' ? 'selected' : ''}>? (assumir unidade)</option></select></td>

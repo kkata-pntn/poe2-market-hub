@@ -81,6 +81,26 @@ export function getOverview(league, type) {
   throw Object.assign(new Error(`Categoria desconhecida: ${type}`), { status: 400 });
 }
 
+// Ícones: baixados uma única vez do poe.ninja / CDN da GGG e servidos do cache local
+// (evita repetir pedidos ao poe.ninja a cada tela aberta).
+const ICON_DIR = path.join(ROOT, 'cache', 'icons');
+const ICON_HOSTS = new Set(['poe.ninja', 'web.poecdn.com']);
+
+export async function getIcon(url) {
+  let u;
+  try { u = new URL(url); } catch { throw Object.assign(new Error('URL inválida'), { status: 400 }); }
+  if (u.protocol !== 'https:' || !ICON_HOSTS.has(u.hostname)) throw Object.assign(new Error('host não permitido'), { status: 400 });
+  const { createHash } = await import('node:crypto');
+  const file = path.join(ICON_DIR, createHash('sha1').update(u.href).digest('hex') + '.png');
+  try { return await readFile(file); } catch {}
+  const res = await fetch(u.href, { headers: { 'User-Agent': USER_AGENT } });
+  if (!res.ok) throw Object.assign(new Error(`ícone ${res.status}`), { status: 502 });
+  const buf = Buffer.from(await res.arrayBuffer());
+  await mkdir(ICON_DIR, { recursive: true });
+  await writeFile(file, buf);
+  return buf;
+}
+
 // Normaliza as duas formas de resposta numa lista simples para a interface.
 export function normalize(type, payload) {
   const d = payload.data;
@@ -94,7 +114,8 @@ export function normalize(type, payload) {
         const m = meta.get(l.id) || {};
         return {
           kind: 'exchange', id: l.id, name: m.name || l.id, baseType: m.name || l.id,
-          icon: m.image ? `https://poe.ninja${m.image}` : null, detailsId: m.detailsId,
+          // o poe.ninja devolve o caminho da imagem no CDN oficial da GGG (web.poecdn.com)
+          icon: m.image ? (m.image.startsWith('http') ? m.image : `https://web.poecdn.com${m.image}`) : null, detailsId: m.detailsId,
           value: l.primaryValue, volume: l.volumePrimaryValue,
           change: l.sparkline?.totalChange ?? null, spark: l.sparkline?.data || [],
         };

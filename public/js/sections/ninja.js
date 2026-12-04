@@ -1,5 +1,5 @@
 // Seção 1: dados de economia do poe.ninja (PoE2) dentro do app, via proxy local com cache.
-import { api, esc, state, fmtNum, fmtPrice, fmtDate, sparkline, changeCell, leagueSelect, setLeague } from '../lib/util.js';
+import { api, esc, iconImg, state, fmtNum, fmtPrice, fmtDate, sparkline, changeCell, leagueSelect, setLeague } from '../lib/util.js';
 import { linkForNinjaLine } from '../lib/trade.js';
 
 let current = { type: 'Currency', q: '', sort: 'value', dir: -1 };
@@ -79,7 +79,7 @@ function draw(el) {
       </tr></thead>
       <tbody>${rows.map(l => `
         <tr>
-          <td><div class="item">${l.icon ? `<img src="${esc(l.icon)}" alt="" loading="lazy">` : ''}<div>${esc(l.name)}${isItem && l.baseType ? `<div class="muted small">${esc(l.baseType)}${l.corrupted ? ' · corrompido' : ''}</div>` : ''}</div></div></td>
+          <td><div class="item">${iconImg(l.icon)}<div>${esc(l.name)}${isItem && l.baseType ? `<div class="muted small">${esc(l.baseType)}${l.corrupted ? ' · corrompido' : ''}</div>` : ''}</div></div></td>
           <td class="num">${fmtPrice(l.value, rates)}</td>
           <td class="num muted">${fmtNum(l.value)}</td>
           <td class="num">${changeCell(l.change)}</td>

@@ -7,6 +7,12 @@ export async function api(path, opts = {}) {
   return data;
 }
 
+/** <img> do ícone do poe.ninja, servido pelo cache local do app. */
+export function iconImg(url, size = 28) {
+  if (!url) return `<span style="display:inline-block;width:${size}px"></span>`;
+  return `<img src="/api/icon?u=${encodeURIComponent(url)}" alt="" loading="lazy" width="${size}" height="${size}" style="object-fit:contain">`;
+}
+
 export function fmtNum(v, digits) {
   if (v == null || Number.isNaN(v)) return '—';
   const d = digits ?? (Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? 2 : 4);

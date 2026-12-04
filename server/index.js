@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ROOT, config, USER_AGENT } from './config.js';
-import { getLeagues, getOverview, normalize, EXCHANGE_TYPES, ITEM_TYPES } from './ninja.js';
+import { getLeagues, getOverview, normalize, getIcon, EXCHANGE_TYPES, ITEM_TYPES } from './ninja.js';
 import { history, commitData } from './git.js';
 import * as discord from './discord.js';
 
@@ -44,7 +44,7 @@ async function ninjaIndex(league) {
   for (const type of Object.keys(EXCHANGE_TYPES)) {
     try {
       const n = normalize(type, await getOverview(league, type));
-      for (const l of n.lines) out.push({ id: l.id, name: l.name, value: l.value, category: type, kind: l.kind, baseType: l.baseType });
+      for (const l of n.lines) out.push({ id: l.id, name: l.name, value: l.value, category: type, kind: l.kind, baseType: l.baseType, icon: l.icon });
     } catch (e) { console.warn('índice', type, e.message); }
   }
   return out;
@@ -126,6 +126,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && dataMatch) {
       const d = await readJson(path.join(DATA, `${dataMatch[1]}.json`), null);
       return d ? send(res, 200, d) : send(res, 404, { error: 'arquivo de dados não encontrado' });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/icon') {
+      const buf = await getIcon(url.searchParams.get('u') || '');
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' });
+      return res.end(buf);
     }
     const handler = routes[`${req.method} ${url.pathname}`];
     if (handler) return send(res, 200, await handler(req, url));
