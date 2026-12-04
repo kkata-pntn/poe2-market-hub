@@ -47,3 +47,14 @@ test('sem quantidade, o preço vale para o item/serviço inteiro', () => {
   assert.equal(entries[0].basis, 'each');
   assert.equal(entries[0].unitPrice, 20);
 });
+
+test('título de serviço vale para as linhas seguintes e faixas de nível são mantidas', () => {
+  const text = 'WTS\nBOSS CARRY/LEVELING\nForbidden rites league\nany act 1-3  200 divines per act\nLevels 60-70 30 divines each\nhttps://discord.com/channels/1/2';
+  const { entries, skipped } = parseTftText(text, { knownNames: known });
+  assert.equal(entries.length, 2);
+  assert.ok(entries.every(e => e.kind === 'service' && e.league === 'Forbidden Rites' && e.qty === null));
+  assert.equal(entries[0].item, 'BOSS CARRY/LEVELING — any act 1-3 (por act)');
+  assert.equal(entries[0].unitPrice, 200);
+  assert.equal(entries[1].item, 'BOSS CARRY/LEVELING — Levels 60-70');
+  assert.ok(skipped.some(s => s.startsWith('https://')));
+});

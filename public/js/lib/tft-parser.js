@@ -17,7 +17,7 @@ const LEAGUES = [
   [/\b(runes of aldur|roa)\b/i, 'Runes of Aldur'],
   [/\bstandard\b/i, 'Standard'],
 ];
-const SERVICE_RE = /\b(service|services|carry|carries|rush|boss(?:es)?|kills?|runs?|leveling|levelling|uber|simulacrum|trials?|sanctum|atlas|completion|ascend|ascendancy|pinnacle|unlock|craft(?:ing)? service|boost)\b/i;
+const SERVICE_RE = /\b(service|services|carry|carries|rush|boss(?:es)?|kills?|runs?|leveling|levelling|levels?|lvl|acts?|campaign|uber|simulacrum|trials?|sanctum|atlas|completion|ascend|ascendancy|pinnacle|unlock|craft(?:ing)? service|boost)\b/i;
 
 function normCurrency(raw) {
   for (const [re, id] of CURRENCY_ALIASES) if (re.test(raw)) return id;
@@ -49,8 +49,11 @@ function singular(s) {
     .replace(/\bruns\b/gi, 'Run').replace(/\borbs\b/gi, 'Orb').replace(/\bcatalysts\b/gi, 'Catalyst');
 }
 
+const RANGE_DASH = '‑'; // hífen que não é removido na limpeza: "50-65" continua "50-65"
+
 function cleanName(line, priceMatch) {
-  let s = line.replace(priceMatch[0], ' ')
+  let s = (priceMatch ? line.replace(priceMatch[0], ' ') : line)
+    .replace(/(\d)\s*[-–—]\s*(\d)/g, `$1${RANGE_DASH}$2`)
     .replace(MODE_RE, ' ')
     .replace(/<[^>]+>/g, ' ')            // menções/emojis do Discord
     .replace(/:[a-z0-9_]+:/gi, ' ')       // :emoji:
@@ -60,7 +63,14 @@ function cleanName(line, priceMatch) {
     .replace(/[|•*_~`>\-–—:,;!()[\]]+/g, ' ')
     .replace(/\s+/g, ' ').trim();
   for (const [re] of LEAGUES) s = s.replace(re, ' ').trim();
-  return s.replace(/\s+/g, ' ').trim();
+  return s.replace(/\s+/g, ' ').replaceAll(RANGE_DASH, '-').trim();
+}
+
+// "300 divines per act" -> unidade "act" (preço é por ato)
+function perUnit(line, priceMatch) {
+  const after = line.slice(priceMatch.index + priceMatch[0].length - (priceMatch[4] ? priceMatch[4].length : 0));
+  const m = after.match(/^\s*per\s+([a-z]+)/i);
+  return m && !/^(each|ea|unit|item|piece)$/i.test(m[1]) ? m[1].toLowerCase() : null;
 }
 
 function matchKnown(text, knownNames) {
@@ -87,11 +97,13 @@ export function parseTftText(text, opts = {}) {
   const skipped = [];
   let ctxLeague = opts.defaultLeague || null;
   let ctxMode = 'WTS';
+  let ctxService = null; // título de serviço ("ACT CARRY/LEVELING") que vale para as linhas seguintes
 
   for (const rawLine of String(text).split(/\r?\n/)) {
     const line = stripInlineAuthor(rawLine.trim());
     if (!line) continue;
-    if (isDiscordHeader(line)) { ctxMode = 'WTS'; continue; }
+    if (isDiscordHeader(line)) { ctxMode = 'WTS'; ctxService = null; continue; }
+    if (/https?:\/\//i.test(line)) { skipped.push(line); continue; }
 
     const league = detectLeague(line);
     const mode = detectMode(line);
@@ -101,21 +113,34 @@ export function parseTftText(text, opts = {}) {
     // Usa o ÚLTIMO preço da linha: em "300 Exalted Orb 1 div total" o preço é "1 div", não "300 Exalted".
     const all = [...line.matchAll(new RegExp(PRICE_RE.source, 'gi'))];
     const pm = all.length ? all[all.length - 1] : null;
-    if (!pm) { if (!league && !mode) skipped.push(line); continue; }
+    if (!pm) {
+      if (SERVICE_RE.test(line)) {
+        const title = cleanName(line, null);
+        if (title && !matchKnown(title, opts.knownNames)) ctxService = title;
+        else if (!league && !mode) skipped.push(line);
+      } else if (!league && !mode) skipped.push(line);
+      continue;
+    }
 
     const amount = Number(pm[1].replace(',', '.')) * (pm[2] ? 1000 : 1);
     const currency = normCurrency(pm[3]);
     const basisRaw = (pm[4] || '').toLowerCase();
-    const withoutPrice = line.replace(pm[0], ' ');
-    const qm = withoutPrice.match(QTY_RE);
+    const unit = perUnit(line, pm);
+    let name = cleanName(line, pm);
+    if (unit) name = name.replace(new RegExp(`\\s*\\b${unit}\\s*$`, 'i'), '').trim();
+    if (!name || name.length < 3) { skipped.push(line); continue; }
+    const known = matchKnown(name, opts.knownNames);
+    const isService = !known && (Boolean(ctxService) || SERVICE_RE.test(name));
+    if (isService) {
+      if (ctxService && !name.toLowerCase().includes(ctxService.toLowerCase())) name = `${ctxService} — ${name}`;
+      if (unit) name += ` (por ${unit})`;
+    }
+
+    // Em serviços, números são níveis/atos, não quantidade.
+    const qm = isService ? null : line.replace(pm[0], ' ').match(QTY_RE);
     const qty = qm ? Number(qm[1] || qm[2] || qm[3]) : null;
     // Sem quantidade, o preço é do item/serviço inteiro (= por unidade).
     const basis = /each|ea|per|apiece|cada/.test(basisRaw) || qty == null ? 'each' : /total|tot|all/.test(basisRaw) ? 'total' : 'unknown';
-
-    const name = cleanName(line, pm);
-    if (!name || name.length < 3) { skipped.push(line); continue; }
-    const known = matchKnown(name, opts.knownNames);
-    const isService = !known && SERVICE_RE.test(name);
 
     let unitPrice = null;
     if (basis === 'each' || (!qty && basis !== 'total')) unitPrice = amount;
@@ -126,7 +151,7 @@ export function parseTftText(text, opts = {}) {
       mode: ctxMode,
       league: ctxLeague,
       kind: isService ? 'service' : 'bulk',
-      item: known || singular(name),
+      item: known || (isService ? name : singular(name)),
       matched: Boolean(known),
       qty,
       price: amount,
